@@ -343,10 +343,17 @@ try {
             ->execute([$actual_paid, $payment_account_id]);
     }
 
-    // 7. Update Customer Balance if remaining balance or credit customer
-    if ($customer_id && $remaining_balance > 0) {
-        $pdo->prepare("UPDATE customers SET current_balance = current_balance + ? WHERE id = ?")
-            ->execute([$remaining_balance, $customer_id]);
+    // 7. Update Customer Balance, Last Visit & Loyalty Points
+    if ($customer_id) {
+        if ($remaining_balance > 0) {
+            $pdo->prepare("UPDATE customers SET current_balance = current_balance + ? WHERE id = ?")
+                ->execute([$remaining_balance, $customer_id]);
+        }
+        if (!$is_walk_in) {
+            $earned_points = max(1, (int)floor($net_payable / 1000));
+            $pdo->prepare("UPDATE customers SET last_visit_date = ?, loyalty_points = loyalty_points + ? WHERE id = ?")
+                ->execute([$sale_date, $earned_points, $customer_id]);
+        }
     }
 
     // 8. DOUBLE-ENTRY ACCOUNTING POSTING

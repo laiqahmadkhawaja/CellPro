@@ -32,6 +32,8 @@ define('BASE_URL', rtrim($protocol . $host . $base_segment, '/') . '/');
 define('APP_NAME', 'CellPro ERP');
 
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/../includes/migrations.php';
+runAutoMigrations($pdo);
 
 // Helper to retrieve settings
 function getSetting($key, $default = null) {

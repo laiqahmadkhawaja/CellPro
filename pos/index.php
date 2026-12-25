@@ -54,8 +54,15 @@ $tax_name = getSetting('tax_name', 'Sales Tax');
     <!-- RIGHT: Cart & Checkout Summary -->
     <div class="col-12 col-lg-5 col-xl-4">
         <div class="card h-100 mb-0 shadow-sm d-flex flex-column">
-            <!-- Customer Bar -->
+            <!-- Customer Bar (Stylo / J. Style Fast Client Lookup & Capture) -->
             <div class="card-header bg-light py-2 px-3">
+                <div class="input-group input-group-sm mb-2">
+                    <span class="input-group-text bg-white text-primary"><i class="bi bi-telephone-fill"></i></span>
+                    <input type="tel" id="pos-phone-lookup" class="form-control" placeholder="Ask Client Mobile # (e.g. 03001234567) & press Enter">
+                    <button type="button" id="btn-phone-lookup" class="btn btn-primary" title="Find or Register Client">
+                        <i class="bi bi-search me-1"></i> Lookup
+                    </button>
+                </div>
                 <div class="d-flex align-items-center justify-content-between gap-2 w-100">
                     <div class="flex-grow-1">
                         <select id="pos-customer" class="form-select form-select-sm">
@@ -70,6 +77,24 @@ $tax_name = getSetting('tax_name', 'Sales Tax');
                     <button type="button" class="btn btn-sm btn-outline-primary text-nowrap" data-toggle-panel="panel-new-customer" title="Quick Add Customer">
                         <i class="bi bi-person-plus-fill"></i>
                     </button>
+                </div>
+                <!-- Live Client CRM Strip (Shown when a registered client is selected) -->
+                <div id="pos-client-crm-strip" class="mt-2 p-2 rounded bg-white border small d-none">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span id="crm-tier-badge" class="badge bg-primary text-uppercase me-1">RETAIL</span>
+                            <strong id="crm-city-area" class="text-dark"></strong>
+                        </div>
+                        <a id="crm-profile-link" href="#" target="_blank" class="text-primary text-decoration-none fw-semibold" style="font-size:0.75rem;">
+                            360° Profile &rarr;
+                        </a>
+                    </div>
+                    <div class="d-flex justify-content-between text-muted mt-1" style="font-size:0.75rem;">
+                        <span>Visits: <strong id="crm-visits" class="text-dark">0</strong></span>
+                        <span>Spent: <strong id="crm-spent" class="text-success">Rs. 0</strong></span>
+                        <span>Points: <strong id="crm-points" class="text-warning-emphasis">0</strong></span>
+                    </div>
+                    <div id="crm-recent-item" class="text-muted text-truncate mt-1 d-none" style="font-size:0.72rem;"></div>
                 </div>
             </div>
 
@@ -186,40 +211,110 @@ $tax_name = getSetting('tax_name', 'Sales Tax');
 
 <!-- ========================================== -->
 <!-- SIDE-PANEL DRAWER: QUICK ADD CUSTOMER     -->
-<!-- (PRD: Zero Modals Rule)                   -->
+<!-- (Stylo/J. Style Client Data Capture)      -->
 <!-- ========================================== -->
 <div id="panel-new-customer" class="side-panel">
     <div class="side-panel-header">
-        <h6 class="m-0 fw-bold"><i class="bi bi-person-plus me-2 text-primary"></i>Quick Add Customer</h6>
+        <h6 class="m-0 fw-bold"><i class="bi bi-person-plus me-2 text-primary"></i>Register Client Profile</h6>
         <button type="button" class="btn-close" data-close-panel></button>
     </div>
     <div class="side-panel-body">
         <form id="form-quick-customer">
-            <div class="mb-3">
-                <label class="form-label small fw-semibold">Customer Full Name *</label>
-                <input type="text" id="qc-name" class="form-control" placeholder="e.g. Farhan Ali" required>
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Mobile Number *</label>
+                    <input type="tel" id="qc-phone" class="form-control form-control-sm" placeholder="03001234567" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Client Name *</label>
+                    <input type="text" id="qc-name" class="form-control form-control-sm" placeholder="e.g. Farhan Ali" required>
+                </div>
             </div>
-            <div class="mb-3">
-                <label class="form-label small fw-semibold">Mobile Number *</label>
-                <input type="tel" id="qc-phone" class="form-control" placeholder="03001234567" required>
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">City</label>
+                    <input type="text" id="qc-city" list="pk-cities-list" class="form-control form-control-sm" placeholder="Lahore">
+                    <datalist id="pk-cities-list">
+                        <option value="Lahore"><option value="Karachi"><option value="Islamabad"><option value="Rawalpindi">
+                        <option value="Faisalabad"><option value="Multan"><option value="Gujranwala"><option value="Sialkot">
+                        <option value="Peshawar"><option value="Quetta"><option value="Bahawalpur"><option value="Sargodha">
+                    </datalist>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Area / Locality</label>
+                    <input type="text" id="qc-area" class="form-control form-control-sm" placeholder="Gulberg / Hall Rd">
+                </div>
             </div>
-            <div class="mb-3">
-                <label class="form-label small fw-semibold">CNIC / ID (Optional)</label>
-                <input type="text" id="qc-cnic" class="form-control" placeholder="35201-xxxxxxx-x">
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Gender</label>
+                    <select id="qc-gender" class="form-select form-select-sm no-select2">
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                        <option value="unspecified">Prefer not to say</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Client Tier</label>
+                    <select id="qc-type" class="form-select form-select-sm no-select2">
+                        <option value="retail">Retail Buyer</option>
+                        <option value="vip">VIP / Regular</option>
+                        <option value="wholesale">Dealer / Wholesale</option>
+                        <option value="corporate">Corporate</option>
+                    </select>
+                </div>
             </div>
-            <div class="mb-3">
-                <label class="form-label small fw-semibold">Address / City</label>
-                <input type="text" id="qc-address" class="form-control" placeholder="Gulberg, Lahore">
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Preferred Brand</label>
+                    <select id="qc-brand" class="form-select form-select-sm no-select2">
+                        <option value="">-- Any Brand --</option>
+                        <option value="Apple">Apple (iPhone)</option>
+                        <option value="Samsung">Samsung</option>
+                        <option value="Xiaomi">Xiaomi / Redmi</option>
+                        <option value="Vivo">Vivo</option>
+                        <option value="Oppo">Oppo</option>
+                        <option value="Infinix">Infinix</option>
+                        <option value="Tecno">Tecno</option>
+                        <option value="Realme">Realme</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Date of Birth</label>
+                    <input type="date" id="qc-dob" class="form-control form-control-sm">
+                </div>
             </div>
-            <div class="mb-3">
-                <label class="form-label small fw-semibold">Credit Limit (Rs.)</label>
-                <input type="number" id="qc-credit" class="form-control" value="50000">
+            <div class="row g-2 mb-2">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">CNIC (Optional)</label>
+                    <input type="text" id="qc-cnic" class="form-control form-control-sm" placeholder="35201-xxxxxxx-x">
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Email (Optional)</label>
+                    <input type="email" id="qc-email" class="form-control form-control-sm" placeholder="client@mail.com">
+                </div>
+            </div>
+            <div class="mb-2">
+                <label class="form-label small fw-semibold">Full Address</label>
+                <input type="text" id="qc-address" class="form-control form-control-sm" placeholder="House/Shop #, Street">
+            </div>
+            <div class="row g-2 mb-2 align-items-center">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Credit Limit (Rs.)</label>
+                    <input type="number" id="qc-credit" class="form-control form-control-sm" value="50000">
+                </div>
+                <div class="col-6 pt-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="qc-whatsapp" checked>
+                        <label class="form-check-label small fw-semibold" for="qc-whatsapp">WhatsApp / SMS Alerts</label>
+                    </div>
+                </div>
             </div>
         </form>
     </div>
     <div class="side-panel-footer">
         <button type="button" class="btn btn-light" data-close-panel>Cancel</button>
-        <button type="button" class="btn btn-primary" id="btn-save-quick-customer">Save & Select</button>
+        <button type="button" class="btn btn-primary" id="btn-save-quick-customer">Save & Select Client</button>
     </div>
 </div>
 
@@ -741,6 +836,79 @@ $('#btn-remove-tradein').on('click', function() {
     calculateTotals();
 });
 
+// Load Live Client CRM Strip when customer changes
+function loadClientCrmStrip(customerId) {
+    let $strip = $('#pos-client-crm-strip');
+    if (!customerId || parseInt(customerId) === 1) {
+        $strip.addClass('d-none');
+        return;
+    }
+    $.get('<?= BASE_URL ?>api/customer_lookup.php', { id: customerId }, function(res) {
+        if (res.status === 'found' && res.customer) {
+            let c = res.customer;
+            let tierColors = { vip: 'bg-warning text-dark', wholesale: 'bg-info text-dark', corporate: 'bg-dark', retail: 'bg-primary' };
+            $('#crm-tier-badge')
+                .attr('class', 'badge text-uppercase me-1 ' + (tierColors[c.customer_type] || 'bg-primary'))
+                .text(c.customer_type || 'retail');
+            let loc = [c.area, c.city].filter(Boolean).join(', ');
+            $('#crm-city-area').text(loc || (c.preferred_brand ? 'Prefers: ' + c.preferred_brand : 'Registered Client'));
+            $('#crm-profile-link').attr('href', '<?= BASE_URL ?>customers/ledger.php?id=' + c.id);
+            $('#crm-visits').text(c.total_visits);
+            $('#crm-spent').text('Rs. ' + Number(c.total_spent).toLocaleString());
+            $('#crm-points').text(c.loyalty_points);
+
+            if (c.recent_items && c.recent_items.length > 0) {
+                let lastItem = c.recent_items[0];
+                $('#crm-recent-item')
+                    .text('Last Buy: ' + lastItem.item_name + (lastItem.imei ? ' (' + lastItem.imei + ')' : ''))
+                    .removeClass('d-none');
+            } else {
+                $('#crm-recent-item').addClass('d-none');
+            }
+            $strip.removeClass('d-none');
+        } else {
+            $strip.addClass('d-none');
+        }
+    }, 'json');
+}
+
+$('#pos-customer').on('change', function() {
+    loadClientCrmStrip($(this).val());
+});
+
+// Fast Phone Lookup (Stylo / J. Counter Workflow)
+function runPhoneLookup() {
+    let phone = $('#pos-phone-lookup').val().trim();
+    if (!phone) return;
+
+    $.get('<?= BASE_URL ?>api/customer_lookup.php', { phone: phone }, function(res) {
+        if (res.status === 'found' && res.customer) {
+            let c = res.customer;
+            if ($('#pos-customer option[value="' + c.id + '"]').length === 0) {
+                let opt = new Option(c.name + ' (' + c.phone + ')', c.id, true, true);
+                $('#pos-customer').append(opt);
+            } else {
+                $('#pos-customer').val(c.id);
+            }
+            $('#pos-customer').trigger('change');
+            $('#pos-phone-lookup').val('');
+        } else if (res.status === 'not_found') {
+            $('#form-quick-customer')[0].reset();
+            $('#qc-phone').val(phone);
+            openSidePanel('panel-new-customer');
+            setTimeout(() => $('#qc-name').focus(), 200);
+        }
+    }, 'json');
+}
+
+$('#btn-phone-lookup').on('click', runPhoneLookup);
+$('#pos-phone-lookup').on('keypress', function(e) {
+    if (e.which === 13) {
+        e.preventDefault();
+        runPhoneLookup();
+    }
+});
+
 // Quick Add Customer Handler
 $('#btn-save-quick-customer').on('click', function() {
     let name = $('#qc-name').val().trim();
@@ -753,16 +921,30 @@ $('#btn-save-quick-customer').on('click', function() {
     $.post('<?= BASE_URL ?>customers/create.php?ajax=1', {
         name: name,
         phone: phone,
+        city: $('#qc-city').val().trim(),
+        area: $('#qc-area').val().trim(),
+        gender: $('#qc-gender').val(),
+        customer_type: $('#qc-type').val(),
+        preferred_brand: $('#qc-brand').val(),
+        date_of_birth: $('#qc-dob').val(),
         cnic: $('#qc-cnic').val().trim(),
+        email: $('#qc-email').val().trim(),
         address: $('#qc-address').val().trim(),
         credit_limit: $('#qc-credit').val(),
+        whatsapp_opt_in: $('#qc-whatsapp').is(':checked') ? 1 : 0,
         csrf_token: '<?= generateCsrfToken() ?>'
     }, function(res) {
         if (res.status === 'success') {
-            let newOpt = new Option(res.customer.name + ' (' + res.customer.phone + ')', res.customer.id, true, true);
-            $('#pos-customer').append(newOpt).trigger('change');
+            if ($('#pos-customer option[value="' + res.customer.id + '"]').length === 0) {
+                let newOpt = new Option(res.customer.name + ' (' + res.customer.phone + ')', res.customer.id, true, true);
+                $('#pos-customer').append(newOpt);
+            } else {
+                $('#pos-customer').val(res.customer.id);
+            }
+            $('#pos-customer').trigger('change');
             closeSidePanel();
             $('#form-quick-customer')[0].reset();
+            $('#pos-phone-lookup').val('');
         } else {
             alert(res.message || 'Error saving customer.');
         }
